@@ -57,7 +57,7 @@ a{color:var(--b)}
   <h1>Ad <span>Pull</span> Desk</h1>
   <input type="search" id="q" placeholder="Keyword: product, hook, brand, store…">
   <select id="cat"><option value="">All categories</option></select>
-  <select id="media"><option value="">Videos + images</option><option value="video" selected>Videos only</option><option value="image">Images only</option></select>
+  <select id="media"><option value="all">Videos + images</option><option value="video" selected>Videos only</option><option value="image">Images only</option></select>
   <select id="sort">
    <option value="created_at.desc">Recently pulled into the library</option>
    <option value="started_running_on.desc.nullslast">Newest on Meta (start date)</option>
@@ -116,7 +116,7 @@ function query(){
  const p=[];const v=k=>$('#'+k).value.trim();
  const q=v('q');if(q){const w=q.replace(/[(),*]/g,' ').trim();const ws=w.split(/\s+/).join(' ');p.push('or=('+['search_tsv.wfts.'+ws,'landing_url.ilike.*'+w+'*','brand_name.ilike.*'+w+'*','headline.ilike.*'+w+'*'].map(encodeURIComponent).join(',')+')')}
  if(v('cat')==='none')p.push('category_id=is.null');else if(v('cat'))p.push('category_id=eq.'+v('cat'));
- if(v('media'))p.push('media_type=eq.'+v('media'));
+ if(v('media')&&v('media')!=='all')p.push('media_type=eq.'+v('media'));
  const tg=[v('fmt'),v('aud')].filter(Boolean);if(tg.length)p.push('tags=cs.'+encodeURIComponent('{'+tg.map(t=>'"'+t+'"').join(',')+'}'));
  if(v('added'))p.push('created_at=gte.'+daysAgo(+v('added')));
  const st=+v('started');if(st>0)p.push('started_running_on=gte.'+daysAgo(st).slice(0,10));if(st<0)p.push('started_running_on=lte.'+daysAgo(-st).slice(0,10));
@@ -138,7 +138,7 @@ async function load(reset){
   const r=await api('/ads?select='+COLS+'&'+p.join('&')+(p.length?'&':'')+'order='+sort+',id.asc&offset='+offset+'&limit='+PAGE,true);
   total=r.total??total;$('#count').textContent=fmtN(total);
   r.data.forEach(card);rows.push(...r.data);offset+=r.data.length;ccLatest(r.data.map(x=>x.source_ad_id));
-  $('#more').hidden=offset>=total;$('#empty').hidden=total>0;applyLen();
+  $('#more').hidden=!total||offset>=total;$('#empty').hidden=total>0;applyLen();
  }catch(e){$('#count').textContent='error';alert('Could not load: '+e.message)}
  loading=false;
 }
