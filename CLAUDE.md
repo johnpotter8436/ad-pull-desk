@@ -6,3 +6,4 @@ LIVE https://johnpotter8436.github.io/ad-pull-desk/ · repo github.com/johnpotte
 - Downloads: "Choose PC folder" (Chrome/Edge File System Access) → files saved to <folder>/<Category>/<ad id>.mp4 + _info/<ad id>.json, 4 parallel, skips files already there; without a folder = browser Downloads. "✓ on PC" remembered in localStorage.
 - "Pull new": checks newest created_at every 5 min; badge = count added since your last pull; click loads them.
 - Study numbers / dashboard: ../winningads-study.
+- 28 Nov: duration + size per video card = Range bytes 0-4095 (then 0-65535) → parse mvhd (moov is at byte 36 on their files); total size from content-range; 6 parallel, visible cards only, cached in localStorage apd_dur; Download selected shows total length + MB.
