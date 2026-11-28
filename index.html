@@ -22,6 +22,9 @@ main{padding:14px 16px 80px}
 .badge{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.7);font-size:11px;padding:2px 6px;border-radius:4px}.badge.v{color:var(--acc)}.badge.i{color:var(--b)}
 .var{position:absolute;top:32px;right:8px;background:rgba(0,0,0,.75);font-size:11px;padding:2px 6px;border-radius:4px;color:var(--y)}
 .dur{position:absolute;bottom:8px;left:36px;background:rgba(0,0,0,.82);font-size:12.5px;font-weight:700;padding:2px 7px;border-radius:4px;color:#fff;font-variant-numeric:tabular-nums}.dur small{font-weight:400;color:var(--mut);font-size:11px}
+.days{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.8);font-size:11.5px;font-weight:700;padding:2px 6px;border-radius:4px;color:var(--y)}.c.got .days{top:30px}.c.lenx{display:none}
+.br a{color:var(--tx);text-decoration:none}.br a:hover{color:var(--b);text-decoration:underline}
+.mbtn{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.mbtn button{font-size:12.5px;padding:6px 9px}
 .ck{position:absolute;bottom:8px;left:8px;width:20px;height:20px;accent-color:var(--y)}
 .meta{padding:9px 10px;display:flex;flex-direction:column;gap:4px;flex:1}
 .br{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hl{font-size:12.5px;color:#cfd5de;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}
@@ -49,7 +52,7 @@ a{color:var(--b)}
   <select id="sort">
    <option value="created_at.desc">Recently pulled into the library</option>
    <option value="started_running_on.desc.nullslast">Newest on Meta (start date)</option>
-   <option value="started_running_on.asc.nullslast">Longest running on Meta</option>
+   <option value="started_running_on.asc.nullslast">Running longest (most days live)</option>
    <option value="collation_count.desc.nullslast">Most variations (scaling)</option>
    <option value="page_like_count.desc.nullslast">Biggest pages (likes)</option>
   </select>
@@ -65,12 +68,16 @@ a{color:var(--b)}
   <select id="minvar"><option value="">Any no. of variations</option><option value="2">2+ variations</option><option value="3">3+ variations</option><option value="5">5+ variations</option><option value="10">10+ variations</option></select>
   <select id="cta"><option value="">Any CTA</option><option>Shop now</option><option>Learn more</option><option>See details</option><option>Order now</option><option>Get offer</option><option>Sign up</option></select>
   <select id="plat"><option value="">Any placement</option><option>FACEBOOK</option><option>INSTAGRAM</option><option>THREADS</option><option>MESSENGER</option><option>AUDIENCE_NETWORK</option><option>WHATSAPP</option></select>
+  <input id="store" placeholder="Store / domain" style="width:150px">
+  <input id="page" placeholder="FB page name or ID" style="width:160px">
+  <select id="len" title="Applies to the ads loaded on the page (length is read from each video)"><option value="">Any length</option><option value="0-15">Under 15 s</option><option value="15-30">15–30 s</option><option value="30-60">30–60 s</option><option value="60-120">1–2 min</option><option value="120-99999">2 min +</option></select>
   <label class="pill"><input type="checkbox" id="active" style="padding:0;margin:0 4px 0 0;vertical-align:-2px">Active only</label>
   <button id="reset">Reset</button>
   <span class="sp"></span>
-  <span class="pill"><b id="count">…</b> ads match</span>
+  <span class="pill"><b id="count">…</b> ads match<span id="lenn"></span></span>
   <button id="folder" title="Pick a folder on this PC. Downloads are saved straight into it.">📁 Choose PC folder</button>
   <button id="selall">Select shown</button>
+  <button id="csvsel" title="Spreadsheet of the ticked ads (text, links, length, days live)">📄 CSV</button>
   <button class="ok" id="dlsel">⬇ Download selected (0)</button>
  </div>
 </header>
@@ -91,7 +98,7 @@ let offset=0,total=0,loading=false,rows=[],sel=new Map(),dirH=null,stop=false;
 const got=new Set(JSON.parse(localStorage.getItem('apd_got')||'[]'));
 const saveGot=()=>localStorage.setItem('apd_got',JSON.stringify([...got]));
 // restore filters from URL
-const F=['q','cat','media','sort','fmt','aud','added','started','minvar','cta','plat'];
+const F=['q','cat','media','sort','fmt','aud','added','started','minvar','cta','plat','store','page','len'];
 const up=new URLSearchParams(location.hash.slice(1));F.forEach(k=>{if(up.has(k))$('#'+k).value=up.get(k)});if(up.get('active')==='1')$('#active').checked=true;
 const daysAgo=d=>new Date(Date.now()-d*864e5).toISOString();
 function query(){
@@ -106,6 +113,8 @@ function query(){
  if(v('cta'))p.push('cta_text=eq.'+encodeURIComponent(v('cta')));
  if(v('plat'))p.push('publisher_platforms=cs.'+encodeURIComponent('{'+v('plat')+'}'));
  if($('#active').checked)p.push('is_active=is.true');
+ const so=v('store').replace(/^https?:\/\//,'').replace(/[(),*]/g,'');if(so)p.push('landing_url=ilike.'+encodeURIComponent('*'+so+'*'));
+ const pg=v('page').replace(/[(),*]/g,'');if(pg)p.push(/^\d{6,}$/.test(pg)?'page_id=eq.'+pg:'brand_name=ilike.'+encodeURIComponent('*'+pg+'*'));
  return p;
 }
 async function api(path,count){const r=await fetch(SB+path,{headers:{apikey:KEY,Authorization:'Bearer '+KEY,...(count?{Prefer:'count=exact'}:{})}});if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,200));const cr=r.headers.get('content-range');return{data:await r.json(),total:cr?+cr.split('/')[1]:null}}
@@ -118,7 +127,7 @@ async function load(reset){
   const r=await api('/ads?select='+COLS+'&'+p.join('&')+(p.length?'&':'')+'order='+sort+',id.asc&offset='+offset+'&limit='+PAGE,true);
   total=r.total??total;$('#count').textContent=fmtN(total);
   r.data.forEach(card);rows.push(...r.data);offset+=r.data.length;
-  $('#more').hidden=offset>=total;$('#empty').hidden=total>0;
+  $('#more').hidden=offset>=total;$('#empty').hidden=total>0;applyLen();
  }catch(e){$('#count').textContent='error';alert('Could not load: '+e.message)}
  loading=false;
 }
@@ -127,16 +136,21 @@ function card(a){
  const th=el('div','th');const img=el('img');img.loading='lazy';img.src=a.thumb_url||a.poster_url;img.alt='';th.append(img);
  th.append(el('span','badge '+(a.media_type==='video'?'v':'i'),a.media_type==='video'?'▶ VIDEO':'IMAGE'));
  if(a.collation_count>1)th.append(el('span','var','×'+a.collation_count+' variations'));
+ const dl=daysLive(a);if(dl!=null){const b=el('span','days','🔥 '+dl+' d live');b.title='Started on Meta '+a.started_running_on+' → '+dl+' days ago';th.append(b)}
  if(a.media_type==='video'){const d=el('span','dur','⏱ …');th.append(d);durOf(a,d)}
  const ck=el('input','ck');ck.type='checkbox';ck.checked=sel.has(a.source_ad_id);ck.onclick=e=>{e.stopPropagation();toggle(a,c,ck.checked)};th.append(ck);
  if(a.media_type==='video'){let t;th.onmouseenter=()=>{t=setTimeout(()=>{const v=el('video');v.src=a.video_url;v.muted=true;v.autoplay=true;v.loop=true;v.playsInline=true;v.poster=img.src;th.insertBefore(v,img);img.style.display='none'},350)};th.onmouseleave=()=>{clearTimeout(t);const v=th.querySelector('video');if(v){v.pause();v.removeAttribute('src');v.load();v.remove();img.style.display=''}}}
  th.onclick=()=>open(a);
- const m=el('div','meta');m.append(el('div','br',a.brand_name||'—'),el('div','hl',a.headline||(a.primary_text||'').slice(0,110)));
+ const m=el('div','meta');const brd=el('div','br');const fl=el('a','',a.brand_name||'—');fl.href='https://www.facebook.com/'+a.page_id;fl.target='_blank';fl.rel='noopener noreferrer';fl.title='Open Facebook page';brd.append(fl);m.append(brd,el('div','hl',a.headline||(a.primary_text||'').slice(0,110)));
  let host='';try{host=new URL(a.landing_url).hostname.replace(/^www\./,'')}catch{}
  m.append(el('div','sm',(CATN[a.category_id]||'Uncategorised')+(host?' · '+host:'')),el('div','sm','On Meta since '+(a.started_running_on||'?')+' · pulled '+a.created_at.slice(0,10)));
  const ac=el('div','acts');const b1=el('button','', a.media_type==='video'?'▶ Play':'🔍 View');b1.onclick=()=>open(a);const b2=el('button','','⬇ Download');b2.onclick=()=>dlOne(a).catch(e=>alert(e.message));ac.append(b1,b2);
  c.append(th,m,ac);$('#grid').append(c);
 }
+function daysLive(a){if(!a.started_running_on)return null;return Math.max(0,Math.floor((Date.now()-new Date(a.started_running_on+'T00:00:00Z'))/864e5))}
+function lenOK(sec){const v=$('#len').value;if(!v||sec==null)return true;const[lo,hi]=v.split('-').map(Number);return sec>=lo&&sec<hi}
+function applyLen(){document.querySelectorAll('#grid .c').forEach(c=>{const m=DUR[c.dataset.id];const a=rows.find(r=>r.source_ad_id===c.dataset.id);c.classList.toggle('lenx',!!($('#len').value&&((a&&a.media_type!=='video')||(m&&!lenOK(m[0])))))});
+ if($('#len').value){const shown=document.querySelectorAll('#grid .c:not(.lenx)').length;$('#lenn').textContent=' · '+shown+' of '+rows.length+' loaded fit the length'}else $('#lenn').textContent=''}
 function toggle(a,c,on){if(on)sel.set(a.source_ad_id,a);else sel.delete(a.source_ad_id);c.classList.toggle('sel',on);selLabel()}
 function selLabel(){let sec=0,b=0,unk=0;for(const a of sel.values()){const m=DUR[a.source_ad_id];if(m){sec+=m[0];b+=m[1]}else unk++}
  $('#dlsel').textContent='⬇ Download selected ('+sel.size+(sel.size?' · '+hms(sec)+' · '+mb(b)+(unk?' +'+unk+' unknown':''):'')+')'}
@@ -152,7 +166,7 @@ async function durFetch(a,d){
  try{let sec=null,total=0;for(const end of[4095,65535]){const r=await fetch(a.video_url,{headers:{Range:'bytes=0-'+end}});const cr=r.headers.get('content-range');total=cr?+cr.split('/')[1]:+(r.headers.get('content-length')||0);sec=parseMvhd(await r.arrayBuffer());if(sec)break}
   if(sec==null){const v=document.createElement('video');v.preload='metadata';v.src=a.video_url;sec=await new Promise(ok=>{v.onloadedmetadata=()=>ok(v.duration);v.onerror=()=>ok(null);setTimeout(()=>ok(null),15000)});v.removeAttribute('src');v.load()}
   if(sec==null){d.textContent='⏱ ?';return}
-  const m=[Math.round(sec*10)/10,total];DUR[a.source_ad_id]=m;showDur(d,m);if(sel.has(a.source_ad_id))selLabel();
+  const m=[Math.round(sec*10)/10,total];DUR[a.source_ad_id]=m;showDur(d,m);if($('#len').value)applyLen();if(sel.has(a.source_ad_id))selLabel();
   clearTimeout(durSave);durSave=setTimeout(()=>{try{localStorage.setItem('apd_dur',JSON.stringify(DUR))}catch{}},1500);
  }catch{d.textContent='⏱ ?'}}
 function durPump(){while(dActive<6&&dq.length){const[a,d]=dq.shift();if(!d.isConnected)continue;dActive++;durFetch(a,d).finally(()=>{dActive--;durPump()})}}
@@ -169,8 +183,15 @@ function open(a){
  const link=(u,txt)=>{const x=el('a','',txt||u);x.href=u;x.target='_blank';x.rel='noopener noreferrer';return x};
  if(a.media_type==='video'){const m=DUR[a.source_ad_id];add('Length',m?hms(m[0])+' ('+m[0]+' s) · '+mb(m[1]):'reading…')}
  add('CTA',a.cta_text);add('Landing page',a.landing_url?link(a.landing_url):'—');add('On Meta since',a.started_running_on);add('Pulled',a.created_at.slice(0,16).replace('T',' ')+' UTC');add('Variations',a.collation_count);add('Status',a.is_active?'active':'inactive');add('Placements',(a.publisher_platforms||[]).join(', '));
+ add('Days live',daysLive(a)!=null?daysLive(a)+' days (since '+a.started_running_on+')':'—');add('Facebook page',link('https://www.facebook.com/'+a.page_id,a.brand_name||a.page_id));
  add('Meta Ad Library',link('https://www.facebook.com/ads/library/?id='+a.source_ad_id,'ad '+a.source_ad_id));add('All ads of page',link('https://www.facebook.com/ads/library/?active_status=all&ad_type=all&country=ALL&view_all_page_id='+a.page_id+'&search_type=page&media_type=all','page '+a.page_id));
  t.append(kv);
+ const mb2=el('div','mbtn');const go=(lbl,fn)=>{const b=el('button','',lbl);b.onclick=()=>{$('#dlg').close();F.forEach(k=>{if(!['sort','media'].includes(k))$('#'+k).value=''});$('#active').checked=false;fn();load(true)};mb2.append(b)};
+ let lp=null,host='';try{const U=new URL(a.landing_url);host=U.hostname.replace(/^www\./,'');lp=host+U.pathname.replace(/\/$/,'')}catch{}
+ go('All ads of this Facebook page here',()=>$('#page').value=a.page_id);
+ if(lp&&lp!==host)go('Same landing page / product',()=>$('#store').value=lp);
+ if(host)go('Same store ('+host+')',()=>$('#store').value=host);
+ t.append(mb2);
  const tg=el('div','tags');(a.tags||[]).forEach(x=>{const s=el('span','',x);s.title='Filter by this tag';s.onclick=()=>{$('#dlg').close();if(FMT.includes(x))$('#fmt').value=x;else if(AUD.includes(x))$('#aud').value=x;else $('#q').value=x;load(true)};tg.append(s)});t.append(tg);
  const r=el('div','row');const d=el('button','ok','⬇ Download to PC');d.onclick=()=>dlOne(a).catch(e=>alert(e.message));const s=el('a','','Open source file');s.href=a.media_type==='video'?a.video_url:a.poster_url;s.target='_blank';s.rel='noopener noreferrer';r.append(d,s);r.style.marginTop='12px';t.append(r);
  $('#dlg').showModal();
@@ -199,12 +220,21 @@ $('#selall').onclick=()=>{document.querySelectorAll('#grid .c').forEach(c=>{cons
 $('#dlsel').onclick=async()=>{
  const list=[...sel.values()];if(!list.length){alert('Tick some ads first (or press "Select shown").');return}
  if(!dirH&&list.length>5&&!confirm('No PC folder chosen, so the browser will save '+list.length+' files to Downloads one by one. Choose a folder first for big pulls. Continue anyway?'))return;
+ try{await saveCsv(list)}catch{}
  stop=false;const dk=$('#dock');dk.style.display='block';let done=0,fail=0,skip=0;const N=list.length;
  const upd=()=>{$('#dkt').textContent=(stop?'Stopped':done+skip+fail<N?'Downloading…':'Done')+' '+(done+skip+fail)+' / '+N;$('#dkb').style.width=((done+skip+fail)/N*100)+'%';$('#dks').textContent=done+' saved · '+skip+' already on PC · '+fail+' failed'+(dirH?' → '+dirH.name:' → Downloads')};upd();
  const q=list.slice();const worker=async()=>{while(q.length&&!stop){const a=q.shift();try{(await dlOne(a,1))==='skip'?skip++:done++}catch{fail++}upd()}};
  await Promise.all(Array.from({length:dirH?4:1},worker));upd();
  if(!stop){sel.clear();document.querySelectorAll('.c.sel').forEach(c=>{c.classList.remove('sel');c.querySelector('.ck').checked=false});$('#dlsel').textContent='⬇ Download selected (0)'}
 };
+function csvOf(list){const H=['ad_id','media','length_s','size_mb','days_live','started_on_meta','pulled','variations','brand_page','fb_page','category','headline','primary_text','cta','landing_url','media_url','meta_ad_library','tags'];
+ const q=x=>{x=x==null?'':String(x);return /[",\n\r]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
+ return '﻿'+[H.join(',')].concat(list.map(a=>{const m=DUR[a.source_ad_id];return[a.source_ad_id,a.media_type,m?m[0]:'',m?(m[1]/1e6).toFixed(1):'',daysLive(a),a.started_running_on,a.created_at.slice(0,10),a.collation_count,a.brand_name,'https://www.facebook.com/'+a.page_id,CATN[a.category_id]||'Uncategorised',a.headline,a.primary_text,a.cta_text,a.landing_url,a.media_type==='video'?a.video_url:a.poster_url,'https://www.facebook.com/ads/library/?id='+a.source_ad_id,(a.tags||[]).join('|')].map(q).join(',')})).join('\r\n')}
+const stamp=()=>new Date().toISOString().slice(0,16).replace(/[T:]/g,'-');
+async function saveCsv(list){const txt=csvOf(list),name='selected-ads-'+stamp()+'.csv';
+ if(dirH){const fh=await dirH.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(txt);await w.close();return name}
+ const x=el('a');x.href=URL.createObjectURL(new Blob([txt],{type:'text/csv'}));x.download=name;document.body.append(x);x.click();x.remove();return name}
+$('#csvsel').onclick=()=>{const list=[...sel.values()];if(!list.length){alert('Tick some ads first (or press "Select shown").');return}saveCsv(list).catch(e=>alert(e.message))};
 $('#dkstop').onclick=()=>stop=true;$('#dkclose').onclick=()=>$('#dock').style.display='none';
 // ---- live: library freshness + pull new ----
 let lastPull=localStorage.getItem('apd_last')||null,newest=null;
@@ -218,8 +248,10 @@ async function checkNew(){
 $('#newbtn').onclick=async()=>{const since=lastPull;await checkNew();
  if(since&&newest&&newest>since){const hrs=Math.max(1,Math.ceil((Date.now()-new Date(since))/36e5));$('#added').value=hrs<=24?'1':hrs<=72?'3':hrs<=168?'7':'30';$('#sort').value='created_at.desc'}
  lastPull=newest;localStorage.setItem('apd_last',lastPull);$('#newbtn').textContent='⟳ Pull new';$('#newbtn').classList.remove('has');load(true)};
-$('#reset').onclick=()=>{F.forEach(k=>$('#'+k).value='');$('#media').value='video';$('#sort').value='created_at.desc';$('#active').checked=false;load(true)};
+$('#reset').onclick=()=>{F.forEach(k=>$('#'+k).value='');$('#lenn').textContent='';$('#media').value='video';$('#sort').value='created_at.desc';$('#active').checked=false;load(true)};
 let tmr;['cat','media','sort','fmt','aud','added','started','minvar','cta','plat','active'].forEach(k=>$('#'+k).onchange=()=>load(true));
+$('#len').onchange=()=>{const h=new URLSearchParams(location.hash.slice(1));$('#len').value?h.set('len',$('#len').value):h.delete('len');history.replaceState(null,'','#'+h);applyLen()};
+['store','page'].forEach(k=>$('#'+k).oninput=()=>{clearTimeout(tmr);tmr=setTimeout(()=>load(true),500)});
 $('#q').oninput=()=>{clearTimeout(tmr);tmr=setTimeout(()=>load(true),450)};
 $('#more').onclick=()=>load(false);
 new IntersectionObserver(e=>{if(e[0].isIntersecting&&!$('#more').hidden)load(false)},{rootMargin:'800px'}).observe($('#more'));
