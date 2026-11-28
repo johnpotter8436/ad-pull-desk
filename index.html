@@ -1,0 +1,204 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Ad Pull Desk</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23ff3d5a'/><path d='M16 7v12m-6-5l6 6 6-6M8 24h16' stroke='white' stroke-width='3.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<style>
+:root{--bg:#0b0d11;--card:#151920;--line:#262c36;--tx:#e9ecf1;--mut:#8c94a3;--acc:#ff3d5a;--ok:#2fd27a;--y:#ffd23d;--b:#3db8ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{position:sticky;top:0;z-index:20;background:rgba(11,13,17,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row+.row{margin-top:8px}
+h1{font-size:18px;margin:0 12px 0 0;white-space:nowrap}h1 span{color:var(--acc)}
+input,select,button{font:inherit;color:var(--tx);background:#10141a;border:1px solid var(--line);border-radius:7px;padding:7px 9px}
+input[type=search]{width:260px}select{max-width:190px}button{cursor:pointer;background:#1c222c}button:hover{border-color:var(--mut)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}button.ok{background:var(--ok);border-color:var(--ok);color:#04140a;font-weight:600}
+.pill{font-size:12px;color:var(--mut);padding:4px 9px;border:1px solid var(--line);border-radius:999px;white-space:nowrap}.pill b{color:var(--tx)}
+.live{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px;box-shadow:0 0 0 3px rgba(47,210,122,.2)}
+#newbtn.has{background:var(--y);border-color:var(--y);color:#000;font-weight:700}
+.sp{flex:1}
+main{padding:14px 16px 80px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.c.sel{outline:2px solid var(--y)}.c.got .th::after{content:"✓ on PC";position:absolute;top:8px;left:8px;background:var(--ok);color:#04140a;font-size:11px;font-weight:700;padding:2px 6px;border-radius:4px}
+.th{position:relative;aspect-ratio:9/14;background:#000;cursor:pointer;overflow:hidden}.th img,.th video{width:100%;height:100%;object-fit:cover;display:block}
+.badge{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.7);font-size:11px;padding:2px 6px;border-radius:4px}.badge.v{color:var(--acc)}.badge.i{color:var(--b)}
+.var{position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,.75);font-size:11px;padding:2px 6px;border-radius:4px;color:var(--y)}
+.ck{position:absolute;bottom:8px;left:8px;width:20px;height:20px;accent-color:var(--y)}
+.meta{padding:9px 10px;display:flex;flex-direction:column;gap:4px;flex:1}
+.br{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hl{font-size:12.5px;color:#cfd5de;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}
+.sm{font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acts{display:flex;gap:6px;padding:0 10px 10px}.acts button{flex:1;padding:6px;font-size:12.5px}
+#more{display:block;margin:20px auto;padding:10px 30px}
+#empty{color:var(--mut);text-align:center;padding:60px}
+dialog{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:0;max-width:1000px;width:94vw}
+dialog::backdrop{background:rgba(0,0,0,.75)}
+.mw{display:grid;grid-template-columns:minmax(280px,420px) 1fr;max-height:90vh}.mw .pl{background:#000;display:flex;align-items:center;justify-content:center}.mw .pl video,.mw .pl img{max-width:100%;max-height:90vh}
+.mw .tx{padding:18px;overflow:auto;max-height:90vh}.mw pre{white-space:pre-wrap;font:13px/1.5 inherit;background:#0f1217;padding:10px;border-radius:8px}
+.tags span{display:inline-block;font-size:11.5px;background:#1f2631;border-radius:4px;padding:2px 6px;margin:0 4px 4px 0;cursor:pointer}.tags span:hover{background:var(--acc)}
+.kv{display:grid;grid-template-columns:120px 1fr;gap:4px 10px;font-size:12.5px;margin:10px 0}.kv div:nth-child(odd){color:var(--mut)}
+a{color:var(--b)}
+#dock{position:fixed;right:16px;bottom:16px;width:340px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;display:none;z-index:30;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.prog{height:8px;background:#0f1217;border-radius:4px;overflow:hidden;margin:8px 0}.prog i{display:block;height:100%;background:var(--ok);width:0}
+@media(max-width:720px){.mw{grid-template-columns:1fr}input[type=search]{width:100%}}
+</style></head><body>
+<header>
+ <div class="row">
+  <h1>Ad <span>Pull</span> Desk</h1>
+  <input type="search" id="q" placeholder="Keyword: product, hook, brand, store…">
+  <select id="cat"><option value="">All categories</option></select>
+  <select id="media"><option value="">Videos + images</option><option value="video" selected>Videos only</option><option value="image">Images only</option></select>
+  <select id="sort">
+   <option value="created_at.desc">Recently pulled into the library</option>
+   <option value="started_running_on.desc.nullslast">Newest on Meta (start date)</option>
+   <option value="started_running_on.asc.nullslast">Longest running on Meta</option>
+   <option value="collation_count.desc.nullslast">Most variations (scaling)</option>
+   <option value="page_like_count.desc.nullslast">Biggest pages (likes)</option>
+  </select>
+  <span class="sp"></span>
+  <span class="pill"><span class="live"></span>Live · library updated <b id="upd">…</b></span>
+  <button id="newbtn" title="Check the library for ads added since you last pulled">⟳ Pull new</button>
+ </div>
+ <div class="row">
+  <select id="fmt"><option value="">Any format / hook</option></select>
+  <select id="aud"><option value="">Any audience</option></select>
+  <select id="added"><option value="">Pulled: any time</option><option value="1">last 24 h</option><option value="3">last 3 days</option><option value="7">last 7 days</option><option value="30">last 30 days</option></select>
+  <select id="started"><option value="">Started on Meta: any time</option><option value="7">in the last 7 days</option><option value="30">in the last 30 days</option><option value="90">in the last 90 days</option><option value="-90">90+ days ago (long runners)</option></select>
+  <select id="minvar"><option value="">Any no. of variations</option><option value="2">2+ variations</option><option value="3">3+ variations</option><option value="5">5+ variations</option><option value="10">10+ variations</option></select>
+  <select id="cta"><option value="">Any CTA</option><option>Shop now</option><option>Learn more</option><option>See details</option><option>Order now</option><option>Get offer</option><option>Sign up</option></select>
+  <select id="plat"><option value="">Any placement</option><option>FACEBOOK</option><option>INSTAGRAM</option><option>THREADS</option><option>MESSENGER</option><option>AUDIENCE_NETWORK</option><option>WHATSAPP</option></select>
+  <label class="pill"><input type="checkbox" id="active" style="padding:0;margin:0 4px 0 0;vertical-align:-2px">Active only</label>
+  <button id="reset">Reset</button>
+  <span class="sp"></span>
+  <span class="pill"><b id="count">…</b> ads match</span>
+  <button id="folder" title="Pick a folder on this PC. Downloads are saved straight into it.">📁 Choose PC folder</button>
+  <button id="selall">Select shown</button>
+  <button class="ok" id="dlsel">⬇ Download selected (0)</button>
+ </div>
+</header>
+<main><div id="grid"></div><div id="empty" hidden>No ads match these filters.</div><button id="more" hidden>Load more</button></main>
+<dialog id="dlg"><div class="mw"><div class="pl" id="dpl"></div><div class="tx" id="dtx"></div></div></dialog>
+<div id="dock"><b id="dkt">Downloading…</b><div class="prog"><i id="dkb"></i></div><div class="sm" id="dks"></div><div class="row" style="margin-top:8px"><button id="dkstop">Stop</button><button id="dkclose">Close</button></div></div>
+<script>
+const SB='https://huqufqvgioiblzrwlops.supabase.co/rest/v1',KEY='sb_publishable_Ii2hQ-b3zGVJh21Bz8-zQw_blMH2YHf',PAGE=60;
+const CATS=[[1,'Apparel & Accessories'],[2,'Baby, Kids & Maternity'],[3,'Beauty & Personal Care'],[4,'Education'],[5,'Fitness, Sports & Outdoors'],[6,'Food & Beverage'],[7,'Games'],[8,'Health & Medical'],[9,'Home Improvement & Garden'],[10,'Pets'],[11,'Travel & Hospitality'],[12,'Vehicle & Transportation'],['none','Uncategorised']];
+const CATN=Object.fromEntries(CATS.map(c=>[c[0],c[1]]));
+const FMT=['text overlay','problem callout','product demo','voiceover b roll','ugc','before and after','question hook','lifestyle','price hook','voiceover','b roll','tutorial','testimonial','minimalist','product showcase','comparison','animation','educational','founder story','storytelling','unboxing','skit','pov','controversy hook','asmr','day in the life','discount offer','pattern interrupt'];
+const AUD=['senior','dog owner','new parent','gym guy','women','stay at home mom','office worker','dad','traveler','men','cat owner','fitness enthusiast','homeowner'];
+const COLS='id,source_ad_id,brand_name,page_id,category_id,headline,primary_text,cta_text,landing_url,video_url,poster_url,thumb_url,started_running_on,created_at,is_active,collation_count,publisher_platforms,page_like_count,media_type,tags,page_avatar_url';
+const $=s=>document.querySelector(s),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const fmtN=n=>(+n||0).toLocaleString('en-US');
+for(const[v,n]of CATS)$('#cat').add(new Option(n,v));for(const t of FMT)$('#fmt').add(new Option(t,t));for(const t of AUD)$('#aud').add(new Option(t,t));
+let offset=0,total=0,loading=false,rows=[],sel=new Map(),dirH=null,stop=false;
+const got=new Set(JSON.parse(localStorage.getItem('apd_got')||'[]'));
+const saveGot=()=>localStorage.setItem('apd_got',JSON.stringify([...got]));
+// restore filters from URL
+const F=['q','cat','media','sort','fmt','aud','added','started','minvar','cta','plat'];
+const up=new URLSearchParams(location.hash.slice(1));F.forEach(k=>{if(up.has(k))$('#'+k).value=up.get(k)});if(up.get('active')==='1')$('#active').checked=true;
+const daysAgo=d=>new Date(Date.now()-d*864e5).toISOString();
+function query(){
+ const p=[];const v=k=>$('#'+k).value.trim();
+ const q=v('q');if(q){const w=q.replace(/[(),*]/g,' ').trim();const ws=w.split(/\s+/).join(' ');p.push('or=('+['search_tsv.wfts.'+ws,'landing_url.ilike.*'+w+'*','brand_name.ilike.*'+w+'*','headline.ilike.*'+w+'*'].map(encodeURIComponent).join(',')+')')}
+ if(v('cat')==='none')p.push('category_id=is.null');else if(v('cat'))p.push('category_id=eq.'+v('cat'));
+ if(v('media'))p.push('media_type=eq.'+v('media'));
+ const tg=[v('fmt'),v('aud')].filter(Boolean);if(tg.length)p.push('tags=cs.'+encodeURIComponent('{'+tg.map(t=>'"'+t+'"').join(',')+'}'));
+ if(v('added'))p.push('created_at=gte.'+daysAgo(+v('added')));
+ const st=+v('started');if(st>0)p.push('started_running_on=gte.'+daysAgo(st).slice(0,10));if(st<0)p.push('started_running_on=lte.'+daysAgo(-st).slice(0,10));
+ if(v('minvar'))p.push('collation_count=gte.'+v('minvar'));
+ if(v('cta'))p.push('cta_text=eq.'+encodeURIComponent(v('cta')));
+ if(v('plat'))p.push('publisher_platforms=cs.'+encodeURIComponent('{'+v('plat')+'}'));
+ if($('#active').checked)p.push('is_active=is.true');
+ return p;
+}
+async function api(path,count){const r=await fetch(SB+path,{headers:{apikey:KEY,Authorization:'Bearer '+KEY,...(count?{Prefer:'count=exact'}:{})}});if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,200));const cr=r.headers.get('content-range');return{data:await r.json(),total:cr?+cr.split('/')[1]:null}}
+async function load(reset){
+ if(loading)return;loading=true;
+ if(reset){offset=0;rows=[];$('#grid').innerHTML='';$('#count').textContent='…';
+  const h=new URLSearchParams();F.forEach(k=>{const x=$('#'+k).value;if(x)h.set(k,x)});if($('#active').checked)h.set('active','1');history.replaceState(null,'','#'+h.toString())}
+ try{
+  const p=query();const sort=$('#sort').value;
+  const r=await api('/ads?select='+COLS+'&'+p.join('&')+(p.length?'&':'')+'order='+sort+',id.asc&offset='+offset+'&limit='+PAGE,true);
+  total=r.total??total;$('#count').textContent=fmtN(total);
+  r.data.forEach(card);rows.push(...r.data);offset+=r.data.length;
+  $('#more').hidden=offset>=total;$('#empty').hidden=total>0;
+ }catch(e){$('#count').textContent='error';alert('Could not load: '+e.message)}
+ loading=false;
+}
+function card(a){
+ const c=el('div','c'+(got.has(a.source_ad_id)?' got':'')+(sel.has(a.source_ad_id)?' sel':''));c.dataset.id=a.source_ad_id;
+ const th=el('div','th');const img=el('img');img.loading='lazy';img.src=a.thumb_url||a.poster_url;img.alt='';th.append(img);
+ th.append(el('span','badge '+(a.media_type==='video'?'v':'i'),a.media_type==='video'?'▶ VIDEO':'IMAGE'));
+ if(a.collation_count>1)th.append(el('span','var','×'+a.collation_count+' variations'));
+ const ck=el('input','ck');ck.type='checkbox';ck.checked=sel.has(a.source_ad_id);ck.onclick=e=>{e.stopPropagation();toggle(a,c,ck.checked)};th.append(ck);
+ if(a.media_type==='video'){let t;th.onmouseenter=()=>{t=setTimeout(()=>{const v=el('video');v.src=a.video_url;v.muted=true;v.autoplay=true;v.loop=true;v.playsInline=true;v.poster=img.src;th.insertBefore(v,img);img.style.display='none'},350)};th.onmouseleave=()=>{clearTimeout(t);const v=th.querySelector('video');if(v){v.pause();v.removeAttribute('src');v.load();v.remove();img.style.display=''}}}
+ th.onclick=()=>open(a);
+ const m=el('div','meta');m.append(el('div','br',a.brand_name||'—'),el('div','hl',a.headline||(a.primary_text||'').slice(0,110)));
+ let host='';try{host=new URL(a.landing_url).hostname.replace(/^www\./,'')}catch{}
+ m.append(el('div','sm',(CATN[a.category_id]||'Uncategorised')+(host?' · '+host:'')),el('div','sm','On Meta since '+(a.started_running_on||'?')+' · pulled '+a.created_at.slice(0,10)));
+ const ac=el('div','acts');const b1=el('button','', a.media_type==='video'?'▶ Play':'🔍 View');b1.onclick=()=>open(a);const b2=el('button','','⬇ Download');b2.onclick=()=>dlOne(a).catch(e=>alert(e.message));ac.append(b1,b2);
+ c.append(th,m,ac);$('#grid').append(c);
+}
+function toggle(a,c,on){if(on)sel.set(a.source_ad_id,a);else sel.delete(a.source_ad_id);c.classList.toggle('sel',on);$('#dlsel').textContent='⬇ Download selected ('+sel.size+')'}
+function open(a){
+ const pl=$('#dpl');pl.innerHTML='';
+ if(a.media_type==='video'){const v=el('video');v.src=a.video_url;v.controls=true;v.autoplay=true;v.playsInline=true;v.poster=a.poster_url;pl.append(v)}else{const i=el('img');i.src=a.poster_url;pl.append(i)}
+ const t=$('#dtx');t.innerHTML='';
+ const h=el('h2','',a.brand_name||'');h.style.margin='0 0 4px';t.append(h,el('div','sm',(CATN[a.category_id]||'Uncategorised')+' · '+(a.page_like_count!=null?fmtN(a.page_like_count)+' page likes':'')));
+ if(a.headline){const hl=el('h3','',a.headline);hl.style.margin='12px 0 6px';t.append(hl)}
+ t.append(el('pre','',a.primary_text||''));
+ const kv=el('div','kv');const add=(k,v)=>{kv.append(el('div','',k));const d=el('div');if(v instanceof Node)d.append(v);else d.textContent=v??'—';kv.append(d)};
+ const link=(u,txt)=>{const x=el('a','',txt||u);x.href=u;x.target='_blank';x.rel='noopener noreferrer';return x};
+ add('CTA',a.cta_text);add('Landing page',a.landing_url?link(a.landing_url):'—');add('On Meta since',a.started_running_on);add('Pulled',a.created_at.slice(0,16).replace('T',' ')+' UTC');add('Variations',a.collation_count);add('Status',a.is_active?'active':'inactive');add('Placements',(a.publisher_platforms||[]).join(', '));
+ add('Meta Ad Library',link('https://www.facebook.com/ads/library/?id='+a.source_ad_id,'ad '+a.source_ad_id));add('All ads of page',link('https://www.facebook.com/ads/library/?active_status=all&ad_type=all&country=ALL&view_all_page_id='+a.page_id+'&search_type=page&media_type=all','page '+a.page_id));
+ t.append(kv);
+ const tg=el('div','tags');(a.tags||[]).forEach(x=>{const s=el('span','',x);s.title='Filter by this tag';s.onclick=()=>{$('#dlg').close();if(FMT.includes(x))$('#fmt').value=x;else if(AUD.includes(x))$('#aud').value=x;else $('#q').value=x;load(true)};tg.append(s)});t.append(tg);
+ const r=el('div','row');const d=el('button','ok','⬇ Download to PC');d.onclick=()=>dlOne(a).catch(e=>alert(e.message));const s=el('a','','Open source file');s.href=a.media_type==='video'?a.video_url:a.poster_url;s.target='_blank';s.rel='noopener noreferrer';r.append(d,s);r.style.marginTop='12px';t.append(r);
+ $('#dlg').showModal();
+}
+$('#dlg').addEventListener('close',()=>{const v=$('#dpl video');if(v){v.pause();v.removeAttribute('src');v.load()}});
+$('#dlg').addEventListener('click',e=>{if(e.target===$('#dlg'))$('#dlg').close()});
+// ---- downloads ----
+const fileOf=a=>{const u=a.media_type==='video'?a.video_url:a.poster_url;return{u,name:a.source_ad_id+(u.match(/\.\w+$/)||['.mp4'])[0]}};
+const slug=s=>(s||'').replace(/[^\w\- ]+/g,'').trim().slice(0,40).replace(/\s+/g,'-')||'ad';
+$('#folder').onclick=async()=>{if(!window.showDirectoryPicker){alert('Folder saving needs Chrome or Edge on a PC. Other browsers save to your normal Downloads folder.');return}try{dirH=await showDirectoryPicker({mode:'readwrite',id:'apd'});$('#folder').textContent='📁 '+dirH.name;$('#folder').classList.add('ok')}catch{}};
+async function writeMeta(a){if(!dirH)return;const md=await dirH.getDirectoryHandle('_info',{create:true});const fh=await md.getFileHandle(a.source_ad_id+'.json',{create:true});const w=await fh.createWritable();await w.write(JSON.stringify(a,null,1));await w.close()}
+async function dlOne(a,quiet){
+ const{u,name}=fileOf(a);const sub=slug(CATN[a.category_id]||'Uncategorised');
+ if(dirH){
+  const d=await dirH.getDirectoryHandle(sub,{create:true});
+  try{const ex=await(await d.getFileHandle(name)).getFile();if(ex.size>0){mark(a);return'skip'}}catch{}
+  const r=await fetch(u);if(!r.ok)throw new Error('Source said '+r.status);
+  const fh=await d.getFileHandle(name,{create:true});const w=await fh.createWritable();await r.body.pipeTo(w);await writeMeta(a);
+ }else{
+  const r=await fetch(u);if(!r.ok)throw new Error('Source said '+r.status);const b=await r.blob();const x=el('a');x.href=URL.createObjectURL(b);x.download=sub+'__'+name;document.body.append(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(x.href),6e4);
+ }
+ mark(a);return'ok';
+}
+function mark(a){got.add(a.source_ad_id);saveGot();document.querySelectorAll('.c[data-id="'+a.source_ad_id+'"]').forEach(c=>c.classList.add('got'))}
+$('#selall').onclick=()=>{document.querySelectorAll('#grid .c').forEach(c=>{const a=rows.find(r=>r.source_ad_id===c.dataset.id);if(a){c.querySelector('.ck').checked=true;toggle(a,c,true)}})};
+$('#dlsel').onclick=async()=>{
+ const list=[...sel.values()];if(!list.length){alert('Tick some ads first (or press "Select shown").');return}
+ if(!dirH&&list.length>5&&!confirm('No PC folder chosen, so the browser will save '+list.length+' files to Downloads one by one. Choose a folder first for big pulls. Continue anyway?'))return;
+ stop=false;const dk=$('#dock');dk.style.display='block';let done=0,fail=0,skip=0;const N=list.length;
+ const upd=()=>{$('#dkt').textContent=(stop?'Stopped':done+skip+fail<N?'Downloading…':'Done')+' '+(done+skip+fail)+' / '+N;$('#dkb').style.width=((done+skip+fail)/N*100)+'%';$('#dks').textContent=done+' saved · '+skip+' already on PC · '+fail+' failed'+(dirH?' → '+dirH.name:' → Downloads')};upd();
+ const q=list.slice();const worker=async()=>{while(q.length&&!stop){const a=q.shift();try{(await dlOne(a,1))==='skip'?skip++:done++}catch{fail++}upd()}};
+ await Promise.all(Array.from({length:dirH?4:1},worker));upd();
+ if(!stop){sel.clear();document.querySelectorAll('.c.sel').forEach(c=>{c.classList.remove('sel');c.querySelector('.ck').checked=false});$('#dlsel').textContent='⬇ Download selected (0)'}
+};
+$('#dkstop').onclick=()=>stop=true;$('#dkclose').onclick=()=>$('#dock').style.display='none';
+// ---- live: library freshness + pull new ----
+let lastPull=localStorage.getItem('apd_last')||null,newest=null;
+async function checkNew(){
+ try{const r=await api('/ads?select=created_at&order=created_at.desc&limit=1');newest=r.data[0]?.created_at;$('#upd').textContent=newest?new Date(newest).toLocaleString([], {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'?';
+  if(!lastPull){lastPull=newest;localStorage.setItem('apd_last',lastPull)}
+  const n=await api('/ads?select=id&created_at=gt.'+encodeURIComponent(lastPull)+'&limit=1',true);const b=$('#newbtn');
+  if(n.total>0){b.textContent='⟳ Pull new ('+fmtN(n.total)+')';b.classList.add('has')}else{b.textContent='⟳ Pull new';b.classList.remove('has')}
+ }catch{}
+}
+$('#newbtn').onclick=async()=>{const since=lastPull;await checkNew();
+ if(since&&newest&&newest>since){const hrs=Math.max(1,Math.ceil((Date.now()-new Date(since))/36e5));$('#added').value=hrs<=24?'1':hrs<=72?'3':hrs<=168?'7':'30';$('#sort').value='created_at.desc'}
+ lastPull=newest;localStorage.setItem('apd_last',lastPull);$('#newbtn').textContent='⟳ Pull new';$('#newbtn').classList.remove('has');load(true)};
+$('#reset').onclick=()=>{F.forEach(k=>$('#'+k).value='');$('#media').value='video';$('#sort').value='created_at.desc';$('#active').checked=false;load(true)};
+let tmr;['cat','media','sort','fmt','aud','added','started','minvar','cta','plat','active'].forEach(k=>$('#'+k).onchange=()=>load(true));
+$('#q').oninput=()=>{clearTimeout(tmr);tmr=setTimeout(()=>load(true),450)};
+$('#more').onclick=()=>load(false);
+new IntersectionObserver(e=>{if(e[0].isIntersecting&&!$('#more').hidden)load(false)},{rootMargin:'800px'}).observe($('#more'));
+load(true);checkNew();setInterval(checkNew,5*60*1000);
+</script></body></html>
