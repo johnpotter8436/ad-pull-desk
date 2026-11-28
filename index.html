@@ -24,6 +24,11 @@ main{padding:14px 16px 80px}
 .dur{position:absolute;bottom:8px;left:36px;background:rgba(0,0,0,.82);font-size:12.5px;font-weight:700;padding:2px 7px;border-radius:4px;color:#fff;font-variant-numeric:tabular-nums}.dur small{font-weight:400;color:var(--mut);font-size:11px}
 .days{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.8);font-size:11.5px;font-weight:700;padding:2px 6px;border-radius:4px;color:var(--y)}.c.got .days{top:30px}.c.lenx{display:none}
 .br a{color:var(--tx);text-decoration:none}.br a:hover{color:var(--b);text-decoration:underline}
+.vb{display:inline-block;font-weight:800;font-size:11.5px;padding:2px 7px;border-radius:4px;letter-spacing:.3px}.vb.PASS{background:var(--ok);color:#04140a}.vb.CLOAKED{background:var(--acc);color:#fff}.vb.UNSURE{background:var(--y);color:#000}.vb.wait{background:#2a3240;color:var(--mut)}
+.cc{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}.cc h3{margin:0 0 8px;font-size:15px}.cc .sum{margin:8px 0;font-size:13px}
+.ccv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.ccv>div{background:#0f1217;border:1px solid var(--line);border-radius:8px;padding:6px;font-size:11.5px;min-width:0}.ccv>div.blk{border-color:var(--acc)}.ccv>div.wht{border-color:#cfd5de}
+.ccv img{width:100%;border-radius:4px;display:block;margin:4px 0;cursor:zoom-in;max-height:260px;object-fit:cover;object-position:top}.ccv b{font-size:12px}.ccv .u{word-break:break-all;color:var(--b)}
+.bl{background:#2a0f15;border:1px solid var(--acc);border-radius:8px;padding:8px 10px;margin:8px 0;font-size:12.5px;word-break:break-all}
 .mbtn{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.mbtn button{font-size:12.5px;padding:6px 9px}
 .ck{position:absolute;bottom:8px;left:8px;width:20px;height:20px;accent-color:var(--y)}
 .meta{padding:9px 10px;display:flex;flex-direction:column;gap:4px;flex:1}
@@ -90,6 +95,8 @@ const CATS=[[1,'Apparel & Accessories'],[2,'Baby, Kids & Maternity'],[3,'Beauty 
 const CATN=Object.fromEntries(CATS.map(c=>[c[0],c[1]]));
 const FMT=['text overlay','problem callout','product demo','voiceover b roll','ugc','before and after','question hook','lifestyle','price hook','voiceover','b roll','tutorial','testimonial','minimalist','product showcase','comparison','animation','educational','founder story','storytelling','unboxing','skit','pov','controversy hook','asmr','day in the life','discount offer','pattern interrupt'];
 const AUD=['senior','dog owner','new parent','gym guy','women','stay at home mom','office worker','dad','traveler','men','cat owner','fitness enthusiast','homeowner'];
+const CC='https://cloak-check.adcheck-9.workers.dev';let CCK=localStorage.getItem('apd_cckey')||'';
+const CCL={};
 const COLS='id,source_ad_id,brand_name,page_id,category_id,headline,primary_text,cta_text,landing_url,video_url,poster_url,thumb_url,started_running_on,created_at,is_active,collation_count,publisher_platforms,page_like_count,media_type,tags,page_avatar_url';
 const $=s=>document.querySelector(s),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const fmtN=n=>(+n||0).toLocaleString('en-US');
@@ -126,7 +133,7 @@ async function load(reset){
   const p=query();const sort=$('#sort').value;
   const r=await api('/ads?select='+COLS+'&'+p.join('&')+(p.length?'&':'')+'order='+sort+',id.asc&offset='+offset+'&limit='+PAGE,true);
   total=r.total??total;$('#count').textContent=fmtN(total);
-  r.data.forEach(card);rows.push(...r.data);offset+=r.data.length;
+  r.data.forEach(card);rows.push(...r.data);offset+=r.data.length;ccLatest(r.data.map(x=>x.source_ad_id));
   $('#more').hidden=offset>=total;$('#empty').hidden=total>0;applyLen();
  }catch(e){$('#count').textContent='error';alert('Could not load: '+e.message)}
  loading=false;
@@ -141,12 +148,48 @@ function card(a){
  const ck=el('input','ck');ck.type='checkbox';ck.checked=sel.has(a.source_ad_id);ck.onclick=e=>{e.stopPropagation();toggle(a,c,ck.checked)};th.append(ck);
  if(a.media_type==='video'){let t;th.onmouseenter=()=>{t=setTimeout(()=>{const v=el('video');v.src=a.video_url;v.muted=true;v.autoplay=true;v.loop=true;v.playsInline=true;v.poster=img.src;th.insertBefore(v,img);img.style.display='none'},350)};th.onmouseleave=()=>{clearTimeout(t);const v=th.querySelector('video');if(v){v.pause();v.removeAttribute('src');v.load();v.remove();img.style.display=''}}}
  th.onclick=()=>open(a);
- const m=el('div','meta');const brd=el('div','br');const fl=el('a','',a.brand_name||'—');fl.href='https://www.facebook.com/'+a.page_id;fl.target='_blank';fl.rel='noopener noreferrer';fl.title='Open Facebook page';brd.append(fl);m.append(brd,el('div','hl',a.headline||(a.primary_text||'').slice(0,110)));
+ const m=el('div','meta');const vb=el('div','ccb');vb.dataset.ad=a.source_ad_id;const brd=el('div','br');const fl=el('a','',a.brand_name||'—');fl.href='https://www.facebook.com/'+a.page_id;fl.target='_blank';fl.rel='noopener noreferrer';fl.title='Open Facebook page';brd.append(fl);m.append(vb,brd,el('div','hl',a.headline||(a.primary_text||'').slice(0,110)));
  let host='';try{host=new URL(a.landing_url).hostname.replace(/^www\./,'')}catch{}
  m.append(el('div','sm',(CATN[a.category_id]||'Uncategorised')+(host?' · '+host:'')),el('div','sm','On Meta since '+(a.started_running_on||'?')+' · pulled '+a.created_at.slice(0,10)));
  const ac=el('div','acts');const b1=el('button','', a.media_type==='video'?'▶ Play':'🔍 View');b1.onclick=()=>open(a);const b2=el('button','','⬇ Download');b2.onclick=()=>dlOne(a).catch(e=>alert(e.message));ac.append(b1,b2);
  c.append(th,m,ac);$('#grid').append(c);
 }
+// ---- cloak check (queue on the Worker, verdict by Claude on Bob's server) ----
+async function cc(path,opt={}){const r=await fetch(CC+path,{...opt,headers:{'X-Key':CCK,'Content-Type':'application/json'}});const j=await r.json().catch(()=>({}));if(r.status===401){localStorage.removeItem('apd_cckey');CCK='';throw new Error('Cloak-check key not accepted. Press the button again and paste the key.')}if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j}
+function vbadge(v,st){const b=el('span','vb '+(v||'wait'),v==='PASS'?'✅ CLOAK PASS':v==='CLOAKED'?'❌ CLOAKED':v==='UNSURE'?'⚠ UNSURE':st==='error'?'⚠ CHECK FAILED':'⏳ CHECKING');return b}
+async function ccLatest(ids){if(!CCK||!ids.length)return;try{const o=await cc('/latest?ads='+ids.join(','));for(const[id,x]of Object.entries(o)){CCL[id]=x;document.querySelectorAll('.ccb[data-ad="'+id+'"]').forEach(d=>{d.innerHTML='';d.append(vbadge(x.verdict,x.status))})}}catch{}}
+let ccPoll=null;
+async function ccShow(a,run,force){
+ const box=$('#ccbox');if(!box)return;clearTimeout(ccPoll);box.innerHTML='';box.append(el('h3','','🕵 Cloak check'));
+ const btn=el('button','pri',run?'Checking…':'🕵 Run cloak check');btn.disabled=!!run;
+ btn.onclick=async()=>{if(!CCK){const k=prompt('Paste the cloak-check key (one time on this browser):');if(!k)return;CCK=k.trim();localStorage.setItem('apd_cckey',CCK)}ccShow(a,true)};
+ if(!a.landing_url){box.append(el('div','sm','This ad has no landing link to check.'));return}
+ if(!CCK&&!run){box.append(el('div','sm','Opens the landing link as Facebook\'s reviewer, as a US phone tapping the ad and as a US desktop, through residential proxies; Claude compares them. About 2 minutes.'),btn);return}
+ let j;
+ try{
+  if(run)j=await cc('/check',{method:'POST',body:JSON.stringify({ad_id:a.source_ad_id,landing_url:a.landing_url,force:!!force})});
+  else{const l=CCL[a.source_ad_id]||(await cc('/latest?ads='+a.source_ad_id))[a.source_ad_id];if(!l){box.append(el('div','sm','Not checked yet. About 2 minutes.'),btn);return}j=await cc('/check/'+l.id)}
+ }catch(e){box.append(el('div','sm','⚠ '+e.message),btn);return}
+ ccRender(a,j);
+}
+function ccRender(a,j){
+ const box=$('#ccbox');if(!box||!$('#dlg').open)return;box.innerHTML='';const h=el('h3','','🕵 Cloak check ');h.append(vbadge(j.verdict,j.status));box.append(h);
+ CCL[a.source_ad_id]={id:j.id,status:j.status,verdict:j.verdict};document.querySelectorAll('.ccb[data-ad="'+a.source_ad_id+'"]').forEach(d=>{d.innerHTML='';d.append(vbadge(j.verdict,j.status))});
+ if(j.status==='queued'||j.status==='running'){box.append(el('div','sm',j.status==='queued'?'Queued'+(j.ahead?' — '+j.ahead+' ahead':'')+'. Opening the link 3 ways, then Claude decides (~2 min).':'Opening the link as reviewer / phone / desktop, then Claude decides…'));ccPoll=setTimeout(async()=>{try{ccRender(a,await cc('/check/'+j.id))}catch{}},5000);return}
+ if(j.status==='error'){box.append(el('div','sm','⚠ The check failed: '+((j.result||{}).error||'unknown')));}
+ const r=j.result||{},c=r.claude||{},V=r.views||{};
+ if(c.summary)box.append(el('div','sum',c.summary));
+ const lk=(u,t)=>{const x=el('a','u',t||u);x.href=u;x.target='_blank';x.rel='noopener noreferrer';return x};
+ if(j.verdict==='CLOAKED'&&c.black_url){const b=el('div','bl');b.append(el('b','','⚫ REAL (black) page: '),lk(c.black_url));if(c.white_url){b.append(el('br'),el('span','','⚪ Reviewer (white) page: '),lk(c.white_url))}box.append(b)}
+ const g=el('div','ccv');const NAME={bot:'🤖 Facebook reviewer',phone:'📱 US phone, ad tap',desktop:'🖥 US desktop'};
+ for(const v of['bot','phone','desktop']){const x=V[v];if(!x)continue;const d=el('div',v===c.black_view&&j.verdict==='CLOAKED'?'blk':v===c.white_view&&j.verdict==='CLOAKED'?'wht':'');d.append(el('b','',NAME[v]));
+  const im=el('img');im.loading='lazy';im.src=CC+'/shot/'+j.id+'/'+v;im.alt='';im.onclick=()=>window.open(im.src,'_blank');im.onerror=()=>im.remove();d.append(im);
+  if(x.final_url){d.append(el('div','','Ends on:'),lk(x.final_url))}if(x.chain&&x.chain.length>1)d.append(el('div','sm',(x.chain.length-1)+' redirect'+(x.chain.length>2?'s':'')));
+  d.append(el('div','sm',(x.words||0)+' words'+(x.title?' · '+x.title:'')));if(x.error)d.append(el('div','sm','⚠ '+x.error));g.append(d)}
+ box.append(g);
+ const re=el('button','','↻ Re-check now');re.style.marginTop='8px';re.onclick=()=>ccShow(a,true,true);box.append(el('div','sm','Checked '+(r.checked_at||j.updated_at||'').replace('T',' ').slice(0,16)+' UTC. PASS = we could not make it show a different page; smart cloakers can still hide.'),re);
+}
+$('#dlg').addEventListener('close',()=>clearTimeout(ccPoll));
 function daysLive(a){if(!a.started_running_on)return null;return Math.max(0,Math.floor((Date.now()-new Date(a.started_running_on+'T00:00:00Z'))/864e5))}
 function lenOK(sec){const v=$('#len').value;if(!v||sec==null)return true;const[lo,hi]=v.split('-').map(Number);return sec>=lo&&sec<hi}
 function applyLen(){document.querySelectorAll('#grid .c').forEach(c=>{const m=DUR[c.dataset.id];const a=rows.find(r=>r.source_ad_id===c.dataset.id);c.classList.toggle('lenx',!!($('#len').value&&((a&&a.media_type!=='video')||(m&&!lenOK(m[0])))))});
@@ -192,6 +235,7 @@ function open(a){
  if(lp&&lp!==host)go('Same landing page / product',()=>$('#store').value=lp);
  if(host)go('Same store ('+host+')',()=>$('#store').value=host);
  t.append(mb2);
+ const cc=el('div','cc');cc.id='ccbox';t.append(cc);ccShow(a);
  const tg=el('div','tags');(a.tags||[]).forEach(x=>{const s=el('span','',x);s.title='Filter by this tag';s.onclick=()=>{$('#dlg').close();if(FMT.includes(x))$('#fmt').value=x;else if(AUD.includes(x))$('#aud').value=x;else $('#q').value=x;load(true)};tg.append(s)});t.append(tg);
  const r=el('div','row');const d=el('button','ok','⬇ Download to PC');d.onclick=()=>dlOne(a).catch(e=>alert(e.message));const s=el('a','','Open source file');s.href=a.media_type==='video'?a.video_url:a.poster_url;s.target='_blank';s.rel='noopener noreferrer';r.append(d,s);r.style.marginTop='12px';t.append(r);
  $('#dlg').showModal();
